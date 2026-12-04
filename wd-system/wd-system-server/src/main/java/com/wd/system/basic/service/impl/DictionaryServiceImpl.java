@@ -1,17 +1,23 @@
 package com.wd.system.basic.service.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
 import com.wd.common.core.constants.CommonConstant;
-import com.wd.common.core.model.IdDTO;
-import com.wd.common.core.model.IdsDTO;
-import com.wd.common.core.model.PageInfo;
+import com.wd.common.core.model.*;
 import com.wd.common.core.objectcompare.ObjectCompareCustom;
 import com.wd.common.core.objectcompare.ObjectCompareUtil;
 import com.wd.common.core.util.AssertUtil;
 import com.wd.common.core.util.CodeDescEnumUtil;
+import com.wd.common.excel.handler.CellSelector;
+import com.wd.common.excel.util.ExcelHelper;
+import com.wd.common.excel.valid.ExcelValidator;
+import com.wd.common.excel.valid.ExcelValidatorOptional;
+import com.wd.common.excel.valid.ValidResult;
 import com.wd.common.mybatisplus.PageUtil;
 import com.wd.common.redis.CacheRegion;
 import com.wd.common.redis.util.RedisHelper;
@@ -21,10 +27,12 @@ import com.wd.system.basic.domain.entity.Dictionary;
 import com.wd.system.basic.domain.entity.DictionaryItem;
 import com.wd.system.basic.domain.enums.CommonLogBusinessTypeEnum;
 import com.wd.system.basic.domain.enums.DictionaryStatusEnum;
+import com.wd.system.basic.domain.enums.DictionaryTypeEnum;
+import com.wd.system.basic.domain.enums.UserStatusEnum;
 import com.wd.system.basic.domain.vo.DictionaryDetailVO;
 import com.wd.system.basic.domain.vo.DictionaryItemDetailVO;
 import com.wd.system.basic.domain.vo.DictionaryItemPageVO;
-import com.wd.system.basic.domain.vo.DictionaryPageVO;
+import com.wd.system.basic.domain.vo.DictionaryListVO;
 import com.wd.system.basic.mapper.DictionaryItemMapper;
 import com.wd.system.basic.mapper.DictionaryMapper;
 import com.wd.system.basic.service.CommonLogService;
@@ -37,10 +45,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import tools.jackson.core.type.TypeReference;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -57,25 +69,18 @@ public class DictionaryServiceImpl extends ServiceImpl<DictionaryMapper, Diction
     private UserService userService;
     @Resource
     private RedisHelper redisHelper;
+    @Resource
+    private ExcelHelper excelHelper;
 
     @Override
-    public PageInfo<DictionaryPageVO> pageList(DictionaryPageParamDTO pageParam) {
-        int count = baseMapper.pageCount(pageParam);
-        if (count == 0) {
-            return PageUtil.buildPageInfo(pageParam);
-        }
-
-        List<DictionaryPageDTO> records = baseMapper.pageList(pageParam);
-
-        Map<Long, String> userIdNameMap = userService.getUserIdNameMap();
-
-        return PageUtil.buildPageInfo(pageParam, count, records, record -> {
-            DictionaryPageVO vo = dictionaryConverter.toDictionaryPageVO(record);
-            vo.setStatusDesc(CodeDescEnumUtil.getDescByCode(DictionaryStatusEnum.class, vo.getStatus()));
-            vo.setCreateUserName(userIdNameMap.get(vo.getCreateUserId()));
-            vo.setUpdateUserName(userIdNameMap.get(vo.getUpdateUserId()));
-            return vo;
-        });
+    public List<DictionaryListVO> listDictionaries() {
+        return baseMapper.selectList(Wrappers.<Dictionary>lambdaQuery()
+                        .select(Dictionary::getId, Dictionary::getCode, Dictionary::getDesc,
+                                Dictionary::getType, Dictionary::getRemark)
+                        .orderByAsc(Dictionary::getId))
+                .stream()
+                .map(dictionaryConverter::toDictionaryListVO)
+                .toList();
     }
 
     @Override
@@ -91,7 +96,7 @@ public class DictionaryServiceImpl extends ServiceImpl<DictionaryMapper, Diction
         record.setId(id);
         record.setCode(code);
         record.setDesc(desc);
-        record.setStatus(param.getStatus());
+        record.setType(DictionaryTypeEnum.NORMAL.getCode());
         record.setRemark(Objects.requireNonNullElse(param.getRemark(), ""));
         record.setDeleteFlag(CommonConstant.NOT_DELETE_FLAG);
 
@@ -109,13 +114,10 @@ public class DictionaryServiceImpl extends ServiceImpl<DictionaryMapper, Diction
 
         Dictionary record = getRequiredDictionary(param.getId());
 
-        String compareLog = ObjectCompareUtil.compareLog(record, param,
-                ObjectCompareCustom.<DictionaryUpdateDTO, String>of(DictionaryUpdateDTO::getStatus,
-                        value -> CodeDescEnumUtil.getDescByCode(DictionaryStatusEnum.class, value)));
+        String compareLog = ObjectCompareUtil.compareLog(record, param);
 
         baseMapper.update(new Dictionary(), Wrappers.<Dictionary>lambdaUpdate()
                 .set(Dictionary::getDesc, param.getDesc())
-                .set(Dictionary::getStatus, param.getStatus())
                 .set(Dictionary::getRemark, Objects.requireNonNullElse(param.getRemark(), ""))
                 .eq(Dictionary::getId, record.getId()));
 
@@ -131,44 +133,10 @@ public class DictionaryServiceImpl extends ServiceImpl<DictionaryMapper, Diction
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public boolean batchUpdateDictionaryStatus(DictionaryBatchUpdateStatusDTO param) {
-        log.info("批量更新字典状态,参数:{}", JSON.toJSONString(param));
-
-        List<Long> ids = validateBatchStatusUpdate(param);
-        String status = param.getStatus();
-        List<Dictionary> records = baseMapper.selectByIds(ids);
-        AssertUtil.isTrue(records.size() == ids.size(), "部分字典不存在或已删除");
-
-        List<Dictionary> changedRecords = records.stream()
-                .filter(record -> !status.equals(record.getStatus()))
-                .toList();
-        if (changedRecords.isEmpty()) {
-            return true;
-        }
-
-        List<Long> changedIds = changedRecords.stream().map(Dictionary::getId).toList();
-        int rows = baseMapper.update(new Dictionary(), Wrappers.<Dictionary>lambdaUpdate()
-                .set(Dictionary::getStatus, status)
-                .in(Dictionary::getId, changedIds)
-                .ne(Dictionary::getStatus, status));
-        AssertUtil.isTrue(rows == changedIds.size(), "批量更新字典状态失败");
-
-        String operation = CodeDescEnumUtil.getDescByCode(DictionaryStatusEnum.class, status);
-        List<CommonLogAddDTO> logs = changedRecords
-                .stream()
-                .map(record -> buildDictionaryLog(record.getId(), "修改状态", operation + "字典：" + codeDescJoinShow(record.getCode(), record.getDesc())))
-                .toList();
-        AssertUtil.isTrue(commonLogService.batchAddLog(logs), "写入字典操作日志失败");
-
-        changedRecords.stream().map(Dictionary::getCode).distinct().forEach(this::clearDictionaryCacheAfterCommit);
-        return true;
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
     public boolean deleteDictionaryById(IdDTO param) {
         log.info("删除字典,参数:{}", JSON.toJSONString(param));
         Dictionary record = getRequiredDictionary(param.getId());
+        AssertUtil.isTrue(!DictionaryTypeEnum.BUILT_IN.getCode().equals(record.getType()), "内置字典不允许删除");
         String code = record.getCode();
 
         long itemCount = dictionaryItemMapper.selectCount(Wrappers.<DictionaryItem>lambdaQuery()
@@ -178,7 +146,8 @@ public class DictionaryServiceImpl extends ServiceImpl<DictionaryMapper, Diction
         // 传入实体以触发更新人自动填充，更新时间由数据库更新。
         int rows = baseMapper.update(new Dictionary(), Wrappers.<Dictionary>lambdaUpdate()
                 .set(Dictionary::getDeleteFlag, record.getId())
-                .eq(Dictionary::getId, record.getId()));
+                .eq(Dictionary::getId, record.getId())
+                .ne(Dictionary::getType, DictionaryTypeEnum.BUILT_IN.getCode()));
         AssertUtil.isTrue(rows == 1, "删除字典失败");
 
         addDictionaryLog(record.getId(), "删除", "删除字典：" + codeDescJoinShow(record.getCode(), record.getDesc()));
@@ -194,9 +163,7 @@ public class DictionaryServiceImpl extends ServiceImpl<DictionaryMapper, Diction
         if (Objects.isNull(record)) {
             return null;
         }
-        DictionaryDetailVO vo = dictionaryConverter.toDictionaryDetailVO(record);
-        vo.setStatusDesc(CodeDescEnumUtil.getDescByCode(DictionaryStatusEnum.class, vo.getStatus()));
-        return vo;
+        return dictionaryConverter.toDictionaryDetailVO(record);
     }
 
     @Override
@@ -219,15 +186,231 @@ public class DictionaryServiceImpl extends ServiceImpl<DictionaryMapper, Diction
     }
 
     @Override
+    public ExportResult exportItemPageList(DictionaryItemPageParamDTO pageParam) {
+        log.info("导出参数:{}", JSON.toJSONString(pageParam));
+
+        return excelHelper.exportPageSingleSheet(
+                "字典明细",
+                "字典明细",
+                pageParam,
+                dictionaryItemMapper::pageCount,
+                this::convertDictionaryItemExportDTOList,
+                DictionaryItemExportDTO.class
+        );
+    }
+
+    private List<DictionaryItemExportDTO> convertDictionaryItemExportDTOList(DictionaryItemPageParamDTO pageParam) {
+
+        List<DictionaryItemPageDTO> records = dictionaryItemMapper.pageList(pageParam);
+
+        Map<Long, String> userIdNameMap = userService.getUserIdNameMap();
+
+        Map<String, String> dictionaryCodeDescMap = baseMapper
+                .selectList(Wrappers.<Dictionary>lambdaQuery()
+                        .in(Dictionary::getCode, records.stream().map(DictionaryItemPageDTO::getDictionaryCode).collect(Collectors.toSet()))
+                        .select(Dictionary::getCode, Dictionary::getDesc))
+                .stream()
+                .collect(Collectors.toMap(Dictionary::getCode, Dictionary::getDesc));
+
+        return records
+                .stream()
+                .map(record -> {
+                    DictionaryItemExportDTO vo = dictionaryConverter.toDictionaryItemExportDTO(record);
+                    vo.setStatusDesc(CodeDescEnumUtil.getDescByCode(UserStatusEnum.class, record.getStatus()));
+
+                    vo.setDictionaryDesc(dictionaryCodeDescMap.get(record.getDictionaryCode()));
+
+                    vo.setCreateUserName(userIdNameMap.get(record.getCreateUserId()));
+                    vo.setUpdateUserName(userIdNameMap.get(record.getUpdateUserId()));
+
+                    return vo;
+                })
+                .toList();
+    }
+
+    @Override
+    public ExportResult importDictionaryItemTemplate() {
+        List<CellSelector> cellSelectors = Lists.newArrayList();
+        cellSelectors.add(new CellSelector("statusDesc", List.of(DictionaryStatusEnum.ENABLED.getDesc(), DictionaryStatusEnum.DISABLED.getDesc())));
+
+        // 生成错误文件
+        return excelHelper.exportSingleSheet(
+                "字典明细导入模版",
+                "字典明细",
+                DictionaryItemImportDTO.class,
+                null,
+                List.of(CommonConstant.EXCEL_ERROR_MASSAGE),
+                cellSelectors);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public ImportResult<Void> importDictionaryItem(DictionaryItemImportParam param) {
+        log.info("导入字典明细,参数:{}", JSON.toJSONString(param));
+
+        String dictionaryCode = param.getDictionaryCode();
+        Dictionary dictionary = getByDictionaryCodeAssertExist(dictionaryCode);
+
+        List<DictionaryItemImportDTO> excelDataList = excelHelper.readExcelData(param, DictionaryItemImportDTO.class, Set.of(CommonConstant.EXCEL_ERROR_MASSAGE));
+        if (CollUtil.isEmpty(excelDataList)) {
+            return ImportResult.emptyImportResult();
+        }
+
+        // 新增的数据
+        List<DictionaryItem> addRecords = Lists.newArrayList();
+        // 更新的数据
+        List<DictionaryItemUpdateDTO> updateRecords = Lists.newArrayList();
+        // 有错误提示的数据
+        List<DictionaryItemImportDTO> errorRecords = Lists.newArrayList();
+
+        // 字典明细
+        List<DictionaryItem> dictionaryItems = dictionaryItemMapper
+                .selectList(Wrappers.<DictionaryItem>lambdaQuery().eq(DictionaryItem::getDictionaryCode, dictionaryCode));
+        Map<String, DictionaryItem> dictionaryItemCodeMap = dictionaryItems
+                .stream()
+                .collect(Collectors.toMap(DictionaryItem::getItemCode, Function.identity()));
+        Map<Long, DictionaryItem> dictionaryItemIdMap = dictionaryItems
+                .stream()
+                .collect(Collectors.toMap(DictionaryItem::getId, Function.identity()));
+
+        for (DictionaryItemImportDTO excelData : excelDataList) {
+            // excel校验器
+            ExcelValidator<DictionaryItemImportDTO> excelValidator = new ExcelValidator<>(excelData);
+            // 错误信息
+            List<String> errorList = excelValidator.getErrorList();
+
+            // 字典明细编码
+            ValidResult<String> itemCodeValid = excelValidator.validString(DictionaryItemImportDTO::getItemCode);
+
+            // 字典明细描述
+            ValidResult<String> itemDescValid = excelValidator.validString(DictionaryItemImportDTO::getItemDesc);
+
+            // 状态
+            ValidResult<String> statusDescValid = excelValidator.validString(DictionaryItemImportDTO::getStatusDesc,
+                    ExcelValidatorOptional.of(List.of(DictionaryStatusEnum.ENABLED.getDesc(), DictionaryStatusEnum.DISABLED.getDesc())));
+
+            // 排序
+            ValidResult<Integer> sortNumberValid = excelValidator.validInt(DictionaryItemImportDTO::getSortNumber);
+
+            // 备注
+            ValidResult<String> remarkValid = excelValidator.validString(DictionaryItemImportDTO::getRemark);
+
+            if (CollUtil.isNotEmpty(errorList)) {
+                // 失败
+                excelData.setErrorMessage(CollUtil.join(errorList, "，"));
+                errorRecords.add(excelData);
+            } else {
+                // 成功
+                String itemCode = itemCodeValid.getValue();
+                String itemDesc = itemDescValid.getValue();
+                Integer sortNumber = Objects.requireNonNullElse(sortNumberValid.getValue(), 0);
+                String status = CodeDescEnumUtil.getCodeByDesc(DictionaryStatusEnum.class, statusDescValid.getValue());
+                String remark = Objects.requireNonNullElse(remarkValid.getValue(), "");
+
+                DictionaryItem dictionaryItem = dictionaryItemCodeMap.get(itemCode);
+                if (Objects.isNull(dictionaryItem)) {
+                    // 新增
+                    DictionaryItem record = new DictionaryItem();
+                    record.setId(IdWorker.getId());
+                    record.setDictionaryCode(dictionaryCode);
+                    record.setItemCode(itemCode);
+                    record.setItemDesc(itemDesc);
+                    record.setSortNumber(sortNumber);
+                    record.setStatus(status);
+                    record.setRemark(remark);
+                    record.setDeleteFlag(CommonConstant.NOT_DELETE_FLAG);
+                    addRecords.add(record);
+                } else {
+                    // 更新
+                    DictionaryItemUpdateDTO updateDTO = new DictionaryItemUpdateDTO();
+                    updateDTO.setId(dictionaryItem.getId());
+                    updateDTO.setItemDesc(itemDesc);
+                    updateDTO.setSortNumber(sortNumber);
+                    updateDTO.setStatus(status);
+                    updateDTO.setRemark(remark);
+                    updateRecords.add(updateDTO);
+                }
+            }
+        }
+
+        // 导入结果
+        ImportResult<Void> importResult = ImportResult.<Void>builder()
+                .importSuccess(CollUtil.isEmpty(errorRecords))
+                .totalCount(excelDataList.size())
+                .successCount(addRecords.size() + updateRecords.size())
+                .errorCount(errorRecords.size())
+                .build();
+
+        // 日志
+        List<CommonLogAddDTO> allLogs = Lists.newArrayList();
+
+        if (CollUtil.isNotEmpty(addRecords)) {
+            dictionaryItemMapper.insertBatchSomeColumn(addRecords);
+
+            // 日志
+            for (DictionaryItem addRecord : addRecords) {
+                allLogs.add(buildDictionaryLog(dictionary.getId(), "新增", "导入字典明细：" + codeDescJoinShow(addRecord.getItemCode(), addRecord.getItemDesc())));
+            }
+        }
+
+        if (CollUtil.isNotEmpty(updateRecords)) {
+            for (DictionaryItemUpdateDTO updateRecord : updateRecords) {
+                DictionaryItem dictionaryItem = dictionaryItemIdMap.get(updateRecord.getId());
+
+                String compareLog = ObjectCompareUtil.compareLog(dictionaryItem, updateRecord,
+                        ObjectCompareCustom.<DictionaryItemUpdateDTO, String>of(DictionaryItemUpdateDTO::getStatus,
+                                value -> CodeDescEnumUtil.getDescByCode(DictionaryStatusEnum.class, value)));
+
+                dictionaryItemMapper.update(new DictionaryItem(), Wrappers.<DictionaryItem>lambdaUpdate()
+                        .set(DictionaryItem::getItemDesc, updateRecord.getItemDesc())
+                        .set(DictionaryItem::getSortNumber, updateRecord.getSortNumber())
+                        .set(DictionaryItem::getStatus, updateRecord.getStatus())
+                        .set(DictionaryItem::getRemark, updateRecord.getRemark())
+                        .eq(DictionaryItem::getId, updateRecord.getId()));
+
+                // 日志
+                if (StringUtils.isNotBlank(compareLog)) {
+                    allLogs.add(buildDictionaryLog(dictionary.getId(), "编辑", compareLog));
+                }
+            }
+        }
+
+        if (CollUtil.isNotEmpty(allLogs)) {
+
+            AssertUtil.isTrue(commonLogService.batchAddLog(allLogs), "写入字典明细操作日志失败");
+
+            clearDictionaryCacheAfterCommit(dictionaryCode);
+        }
+
+        if (CollUtil.isNotEmpty(errorRecords)) {
+            List<CellSelector> cellSelectors = Lists.newArrayList();
+            cellSelectors.add(new CellSelector("statusDesc", List.of(DictionaryStatusEnum.ENABLED.getDesc(), DictionaryStatusEnum.DISABLED.getDesc())));
+
+            // 生成错误文件
+            ExportResult exportResult = excelHelper.exportSingleSheet(
+                    "字典明细导入错误信息",
+                    "字典明细",
+                    DictionaryItemImportDTO.class,
+                    errorRecords,
+                    null,
+                    cellSelectors);
+
+            importResult.setErrorFileName(exportResult.getFileName());
+            importResult.setErrorFileLink(exportResult.getFileLink());
+            return importResult;
+        }
+
+        return importResult;
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public long addDictionaryItem(DictionaryItemAddDTO param) {
         log.info("新增字典明细,参数:{}", JSON.toJSONString(param));
 
-        Dictionary dictionary = baseMapper.selectOne(Wrappers.<Dictionary>lambdaQuery()
-                .eq(Dictionary::getCode, param.getDictionaryCode()));
-        AssertUtil.notNull(dictionary, "所属字典不存在或已删除");
+        String dictionaryCode = param.getDictionaryCode();
+        Dictionary dictionary = getByDictionaryCodeAssertExist(dictionaryCode);
 
-        String dictionaryCode = dictionary.getCode();
         String itemCode = param.getItemCode();
         String itemDesc = param.getItemDesc();
 
@@ -243,7 +426,7 @@ public class DictionaryServiceImpl extends ServiceImpl<DictionaryMapper, Diction
         record.setItemCode(itemCode);
         record.setItemDesc(itemDesc);
         record.setSortNumber(Objects.requireNonNullElse(param.getSortNumber(), 0));
-        record.setStatus(param.getStatus());
+        record.setStatus(DictionaryStatusEnum.ENABLED.getCode());
         record.setRemark(Objects.requireNonNullElse(param.getRemark(), ""));
         record.setDeleteFlag(CommonConstant.NOT_DELETE_FLAG);
 
@@ -265,6 +448,8 @@ public class DictionaryServiceImpl extends ServiceImpl<DictionaryMapper, Diction
         DictionaryItem record = dictionaryItemMapper.selectById(param.getId());
         AssertUtil.notNull(record, "字典明细不存在或已删除");
 
+        Dictionary dictionary = getByDictionaryCodeAssertExist(record.getDictionaryCode());
+
         String compareLog = ObjectCompareUtil.compareLog(record, param,
                 ObjectCompareCustom.<DictionaryItemUpdateDTO, String>of(DictionaryItemUpdateDTO::getStatus,
                         value -> CodeDescEnumUtil.getDescByCode(DictionaryStatusEnum.class, value)));
@@ -275,9 +460,6 @@ public class DictionaryServiceImpl extends ServiceImpl<DictionaryMapper, Diction
                 .set(DictionaryItem::getStatus, param.getStatus())
                 .set(DictionaryItem::getRemark, Objects.requireNonNullElse(param.getRemark(), ""))
                 .eq(DictionaryItem::getId, record.getId()));
-
-        Dictionary dictionary = baseMapper.selectOne(Wrappers.<Dictionary>lambdaQuery()
-                .eq(Dictionary::getCode, record.getDictionaryCode()));
 
         if (StringUtils.isNotBlank(compareLog)) {
             addDictionaryLog(dictionary.getId(), "编辑", compareLog);
@@ -431,6 +613,15 @@ public class DictionaryServiceImpl extends ServiceImpl<DictionaryMapper, Diction
     }
 
     /**
+     * 拼接字典编码和字典明细编码
+     * @param dictionaryCode 字典编码
+     * @param dictionaryItemCode 字典明细编码
+     */
+    private String dictionaryItemKey(String dictionaryCode, String dictionaryItemCode) {
+        return "%s_%s".formatted(dictionaryCode, dictionaryItemCode);
+    }
+
+    /**
      * 提交事务后清除缓存
      * @param dictionaryCode 字典编码
      */
@@ -453,5 +644,47 @@ public class DictionaryServiceImpl extends ServiceImpl<DictionaryMapper, Diction
      */
     private void clearDictionaryCache(String dictionaryCode) {
         redisHelper.deleteByCacheRegion(CacheRegion.DICTIONARY, dictionaryCode);
+    }
+
+    @Override
+    public Dictionary getByDictionaryCode(String dictionaryCode) {
+        if (StringUtils.isBlank(dictionaryCode)) {
+            return null;
+        }
+        return baseMapper.selectOne(Wrappers.<Dictionary>lambdaQuery()
+                .eq(Dictionary::getCode, dictionaryCode));
+    }
+
+    @Override
+    public Dictionary getByDictionaryCodeAssertExist(String dictionaryCode) {
+        Dictionary dictionary = getByDictionaryCode(dictionaryCode);
+        AssertUtil.notNull(dictionary, "字典不存在");
+        return dictionary;
+    }
+
+    @Override
+    public Map<String, String> getDictionaryItemCodeDescMap(String dictionaryCode) {
+        if (StringUtils.isBlank(dictionaryCode)) {
+            return Maps.newHashMap();
+        }
+
+        Map<String, String> cache = redisHelper.get(CacheRegion.DICTIONARY, dictionaryCode, new TypeReference<>() {
+        });
+
+        if (Objects.nonNull(cache)) {
+            return cache;
+        }
+
+        // 字典明细编码和描述
+        Map<String, String> resultMap = dictionaryItemMapper
+                .selectList(Wrappers.<DictionaryItem>lambdaQuery()
+                        .eq(DictionaryItem::getDictionaryCode, dictionaryCode)
+                        .select(DictionaryItem::getItemCode, DictionaryItem::getItemDesc))
+                .stream()
+                .collect(Collectors.toMap(DictionaryItem::getItemCode, DictionaryItem::getItemDesc));
+
+        redisHelper.setEx(CacheRegion.DICTIONARY, dictionaryCode, resultMap, 5, TimeUnit.DAYS);
+
+        return resultMap;
     }
 }

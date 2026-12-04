@@ -27,9 +27,13 @@ public class ImportResult<T> {
     @Schema(description = "错误文件名称")
     private String errorFileName;
 
-    @Schema(description = "错误文件路径")
-    private String errorFilePath;
+    @Schema(description = "错误文件链接")
+    private String errorFileLink;
 
     @Schema(description = "数据")
     private T data;
+
+    public static <T> ImportResult<T> emptyImportResult() {
+        return ImportResult.<T>builder().importSuccess(true).totalCount(0).successCount(0).errorCount(0).build();
+    }
 }

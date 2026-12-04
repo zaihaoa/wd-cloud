@@ -134,7 +134,7 @@ CREATE TABLE `sys_dictionary` (
                                   `id` bigint unsigned NOT NULL COMMENT '主键ID',
                                   `code` varchar(200) NOT NULL DEFAULT '' COMMENT '字典编码',
                                   `desc` varchar(2000) NOT NULL DEFAULT '' COMMENT '字典描述',
-                                  `status` varchar(100) NOT NULL DEFAULT '' COMMENT '状态(ENABLED:启用,DISABLED:禁用)',
+                                  `type` varchar(100) NOT NULL DEFAULT 'NORMAL' COMMENT '字典类型(BUILT_IN:内置,NORMAL:普通)',
                                   `remark` varchar(2000) NOT NULL DEFAULT '' COMMENT '备注',
                                   `delete_flag` bigint NOT NULL DEFAULT '0' COMMENT '删除标记，等于0表示没有删除，否则为删除',
                                   `create_user_id` bigint NOT NULL COMMENT '创建人用户ID',

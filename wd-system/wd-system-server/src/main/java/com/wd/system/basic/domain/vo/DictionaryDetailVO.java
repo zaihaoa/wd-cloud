@@ -18,11 +18,8 @@ public class DictionaryDetailVO {
     @Schema(description = "描述")
     private String desc;
 
-    @Schema(description = "状态", allowableValues = {"ENABLED", "DISABLED"})
-    private String status;
-
-    @Schema(description = "状态描述")
-    private String statusDesc;
+    @Schema(description = "字典类型", allowableValues = {"BUILT_IN", "NORMAL"})
+    private String type;
 
     @Schema(description = "备注")
     private String remark;

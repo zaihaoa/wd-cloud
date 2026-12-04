@@ -308,7 +308,7 @@ public class ExcelValidator<T> {
 
         LocalDateTime convertValue = null;
         if (StringUtils.isNotBlank(fieldValue)) {
-            List<String> datePatternList = List.of("yyyy-MM-dd HH:mm:ss");
+            List<String> datePatternList = List.of("yyyy-MM-dd HH:mm:ss", "yyyy/MM/dd HH:mm:ss");
 
             int datePatternSize = datePatternList.size();
             for (int i = 0; i < datePatternSize; i++) {

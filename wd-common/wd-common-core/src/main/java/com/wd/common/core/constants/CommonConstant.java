@@ -107,4 +107,10 @@ public class CommonConstant {
      */
     public static final String USER_ID = "userId";
 
+
+    /**
+     * Excel 错误信息列字段名称
+     */
+    public static final String EXCEL_ERROR_MASSAGE = "errorMessage";
+
 }

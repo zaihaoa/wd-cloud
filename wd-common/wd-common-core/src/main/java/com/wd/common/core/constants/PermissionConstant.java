@@ -47,6 +47,8 @@ public class PermissionConstant {
      * 字典
      */
     public static final String DICTIONARY_LIST = "dictionary:list";
+    public static final String DICTIONARY_EXPORT = "dictionary:export";
+    public static final String DICTIONARY_IMPORT = "dictionary:import";
     public static final String DICTIONARY_ADD = "dictionary:add";
     public static final String DICTIONARY_UPDATE = "dictionary:update";
     public static final String DICTIONARY_DELETE = "dictionary:delete";

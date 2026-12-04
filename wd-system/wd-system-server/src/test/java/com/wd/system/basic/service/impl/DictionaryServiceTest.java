@@ -1,10 +1,13 @@
 package com.wd.system.basic.service.impl;
 
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.wd.common.core.exception.PromptException;
 import com.wd.common.core.model.IdDTO;
 import com.wd.common.core.model.IdsDTO;
+import com.wd.common.redis.CacheRegion;
+import com.wd.common.redis.util.RedisHelper;
 import com.wd.system.basic.controller.DictionaryController;
 import com.wd.system.basic.domain.dto.*;
 import com.wd.system.basic.domain.entity.Dictionary;
@@ -17,6 +20,7 @@ import com.wd.system.basic.service.UserService;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -140,11 +144,11 @@ class DictionaryServiceTest {
 
         mvc.perform(post("/dictionary/update").contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"id":42,"status":"ENABLED"}
+                        {"id":42}
                         """)).andExpect(status().isBadRequest());
         mvc.perform(post("/dictionary/update").contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"id":42,"desc":"颜色","status":""}
+                        {"id":42,"desc":""}
                         """)).andExpect(status().isBadRequest());
         mvc.perform(post("/dictionary/item-update").contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -161,22 +165,28 @@ class DictionaryServiceTest {
     void clearsOmittedDictionaryRemarkAndWritesRequiredValues() {
         var dictionary = dictionary();
         dictionary.setDesc("描述");
-        dictionary.setStatus("ENABLED");
         dictionary.setRemark("备注");
+        var redis = mock(RedisHelper.class);
+        ReflectionTestUtils.setField(service, "redisHelper", redis);
         when(dictionaries.selectById(42L)).thenReturn(dictionary);
-        when(dictionaries.updateById(any(Dictionary.class))).thenReturn(1);
         when(logs.addLog(any())).thenReturn(true);
 
         var request = new DictionaryUpdateDTO();
         request.setId(42L);
         request.setDesc("新描述");
-        request.setStatus("DISABLED");
         assertTrue(service.updateDictionary(request));
 
-        verify(dictionaries).updateById(argThat((Dictionary updated) -> "Colors".equals(updated.getCode())
-                && "新描述".equals(updated.getDesc()) && "DISABLED".equals(updated.getStatus())
-                && "".equals(updated.getRemark())));
-        verify(logs).addLog(argThat(log -> "修改字典字段：描述、状态、备注".equals(log.getContent())));
+        var update = ArgumentCaptor.<LambdaUpdateWrapper<Dictionary>>captor();
+        verify(dictionaries).update(any(Dictionary.class), update.capture());
+        var wrapper = update.getValue();
+        assertTrue(wrapper.getSqlSet().contains("`desc`"));
+        assertTrue(wrapper.getSqlSet().contains("remark"));
+        assertFalse(wrapper.getSqlSet().contains("status"));
+        assertTrue(wrapper.getParamNameValuePairs().containsValue("新描述"));
+        assertTrue(wrapper.getParamNameValuePairs().containsValue(""));
+        verify(logs).addLog(argThat(log -> log.getContent().contains("字典描述：[描述]变更为[新描述]")
+                && log.getContent().contains("备注：[备注]变更为空")));
+        verify(redis).deleteByCacheRegion(CacheRegion.DICTIONARY, "Colors");
     }
 
     @Test
@@ -216,7 +226,6 @@ class DictionaryServiceTest {
         var item = new DictionaryItemAddDTO();
         item.setDictionaryCode("colors");
         item.setItemCode("red");
-        item.setStatus("ENABLED");
         return item;
     }
 }

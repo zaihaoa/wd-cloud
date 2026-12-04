@@ -3,21 +3,12 @@ package com.wd.system.basic.controller;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.wd.common.core.annotions.ApifoxFolder;
 import com.wd.common.core.constants.PermissionConstant;
-import com.wd.common.core.model.IdDTO;
-import com.wd.common.core.model.IdsDTO;
-import com.wd.common.core.model.PageInfo;
-import com.wd.common.core.model.R;
-import com.wd.system.basic.domain.dto.DictionaryAddDTO;
-import com.wd.system.basic.domain.dto.DictionaryBatchUpdateStatusDTO;
-import com.wd.system.basic.domain.dto.DictionaryItemAddDTO;
-import com.wd.system.basic.domain.dto.DictionaryItemPageParamDTO;
-import com.wd.system.basic.domain.dto.DictionaryItemUpdateDTO;
-import com.wd.system.basic.domain.dto.DictionaryPageParamDTO;
-import com.wd.system.basic.domain.dto.DictionaryUpdateDTO;
+import com.wd.common.core.model.*;
+import com.wd.system.basic.domain.dto.*;
 import com.wd.system.basic.domain.vo.DictionaryDetailVO;
 import com.wd.system.basic.domain.vo.DictionaryItemDetailVO;
 import com.wd.system.basic.domain.vo.DictionaryItemPageVO;
-import com.wd.system.basic.domain.vo.DictionaryPageVO;
+import com.wd.system.basic.domain.vo.DictionaryListVO;
 import com.wd.system.basic.service.DictionaryService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.annotation.Resource;
@@ -29,6 +20,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @ApifoxFolder("字典")
 @RestController
 @RequestMapping("/dictionary")
@@ -37,11 +30,11 @@ public class DictionaryController {
     @Resource
     private DictionaryService dictionaryService;
 
-    @Operation(summary = "字典分页查询")
+    @Operation(summary = "查询全部字典")
     @SaCheckPermission(PermissionConstant.DICTIONARY_LIST)
-    @PostMapping("/page")
-    public R<PageInfo<DictionaryPageVO>> pageList(@RequestBody @Valid DictionaryPageParamDTO pageParam) {
-        return R.success(dictionaryService.pageList(pageParam));
+    @GetMapping("/list")
+    public R<List<DictionaryListVO>> listDictionaries() {
+        return R.success(dictionaryService.listDictionaries());
     }
 
     @Operation(summary = "新增字典")
@@ -56,13 +49,6 @@ public class DictionaryController {
     @PostMapping("/update")
     public R<Boolean> updateDictionary(@RequestBody @Valid DictionaryUpdateDTO param) {
         return R.success(dictionaryService.updateDictionary(param));
-    }
-
-    @Operation(summary = "批量启用或禁用字典")
-    @SaCheckPermission(PermissionConstant.DICTIONARY_UPDATE)
-    @PostMapping("/update-status")
-    public R<Boolean> batchUpdateDictionaryStatus(@RequestBody @Valid DictionaryBatchUpdateStatusDTO param) {
-        return R.success(dictionaryService.batchUpdateDictionaryStatus(param));
     }
 
     @Operation(summary = "删除字典")
@@ -84,6 +70,27 @@ public class DictionaryController {
     @PostMapping("/item-page")
     public R<PageInfo<DictionaryItemPageVO>> itemPageList(@RequestBody @Valid DictionaryItemPageParamDTO pageParam) {
         return R.success(dictionaryService.itemPageList(pageParam));
+    }
+
+    @Operation(summary = "字典明细分页导出")
+    @SaCheckPermission(PermissionConstant.DICTIONARY_EXPORT)
+    @PostMapping("/item-export-page")
+    public R<ExportResult> exportItemPageList(@RequestBody @Valid DictionaryItemPageParamDTO pageParam) {
+        return R.success(dictionaryService.exportItemPageList(pageParam));
+    }
+
+    @Operation(summary = "导入字典明细模版")
+    @SaCheckPermission(PermissionConstant.DICTIONARY_IMPORT)
+    @GetMapping("/item-import-template")
+    public R<ExportResult> importDictionaryItemTemplate() {
+        return R.success(dictionaryService.importDictionaryItemTemplate());
+    }
+
+    @Operation(summary = "导入字典明细")
+    @SaCheckPermission(PermissionConstant.DICTIONARY_IMPORT)
+    @PostMapping("/item-import")
+    public R<ImportResult<Void>> importDictionaryItem(@RequestBody @Valid DictionaryItemImportParam param) {
+        return R.success(dictionaryService.importDictionaryItem(param));
     }
 
     @Operation(summary = "新增字典明细")

@@ -32,9 +32,9 @@ public class Dictionary extends BaseUserTimeEntity implements Serializable {
     @TableField("`desc`")
     private String desc;
 
-    @Schema(description = "状态")
-    @TableField("status")
-    private String status;
+    @Schema(description = "字典类型(BUILT_IN:内置,NORMAL:普通)")
+    @TableField("type")
+    private String type;
 
     @Schema(description = "备注")
     @TableField("remark")
