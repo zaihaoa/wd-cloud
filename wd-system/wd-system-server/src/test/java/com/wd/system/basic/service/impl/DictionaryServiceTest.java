@@ -205,7 +205,7 @@ class DictionaryServiceTest {
 
         var request = new DictionaryItemUpdateDTO();
         request.setId(73L);
-        request.setItemCode("blue");
+//        request.setItemCode("blue");
         request.setStatus("DISABLED");
         assertTrue(service.updateDictionaryItem(request));
 

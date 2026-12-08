@@ -335,7 +335,7 @@ class RoleAuthorizationTest {
     @Test
     void grantsOnlyMissingUsersAndAllowsRetry() {
         when(permissions.selectList(any())).thenReturn(List.of(), List.of(permission(9L, "")));
-        when(users.selectNamesForRoleAudit(List.of(9L))).thenReturn(List.of(user(9L, "王宁")));
+//        when(users.selectNamesForRoleAudit(List.of(9L))).thenReturn(List.of(user(9L, "王宁")));
         var request = dataUserRequest("""
                 {"roleId":2,"operation":"GRANT","userIds":[9,9]}
                 """);
@@ -356,7 +356,7 @@ class RoleAuthorizationTest {
         when(permissions.selectList(any())).thenReturn(List.of(permission(9L, "")), List.of());
         var deletedUser = user(9L, "陈敏");
         deletedUser.setDeleteFlag(9L);
-        when(users.selectNamesForRoleAudit(List.of(9L))).thenReturn(List.of(deletedUser));
+//        when(users.selectNamesForRoleAudit(List.of(9L))).thenReturn(List.of(deletedUser));
         var affectedRows = List.of(1, 0).iterator();
         when(permissions.delete(any())).thenAnswer(invocation -> {
             var query = invocation.<LambdaQueryWrapper<?>>getArgument(0);

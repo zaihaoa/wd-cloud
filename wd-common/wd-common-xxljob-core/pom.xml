@@ -9,10 +9,10 @@
         <version>1.0.0</version>
     </parent>
 
-    <artifactId>wd-common-job-core</artifactId>
+    <artifactId>wd-common-xxljob-core</artifactId>
     <packaging>jar</packaging>
     <version>1.0.0</version>
-    <description>common-job-core</description>
+    <description>common-xxljob-core</description>
 
     <dependencies>
 

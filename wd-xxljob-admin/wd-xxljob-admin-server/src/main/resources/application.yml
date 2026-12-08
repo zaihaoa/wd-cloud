@@ -13,7 +13,7 @@ nacos:
 
 spring:
   application:
-    name: ${APPLICATION_NAME:job-admin-server}
+    name: ${APPLICATION_NAME:xxljob-admin-server}
   cloud:
     nacos:
       username: ${nacos.username}
@@ -34,5 +34,5 @@ spring:
         cluster-name: ${nacos.discovery.cluster-name}
   config:
     import:
-      - nacos:job-admin-server
+      - nacos:xxljob-admin-server
       - optional:nacos:common?group=common&refreshEnabled=true

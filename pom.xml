@@ -12,9 +12,9 @@
 
     <modules>
         <module>wd-common</module>
-        <module>wd-job-admin</module>
         <module>wd-gateway</module>
         <module>wd-system</module>
+        <module>wd-xxljob-admin</module>
         <module>wd-demo</module>
     </modules>
 

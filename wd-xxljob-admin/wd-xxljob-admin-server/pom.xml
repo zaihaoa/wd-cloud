@@ -5,12 +5,14 @@
     <modelVersion>4.0.0</modelVersion>
     <parent>
         <groupId>com.wd</groupId>
-        <artifactId>wd-cloud</artifactId>
+        <artifactId>wd-xxljob-admin</artifactId>
         <version>1.0.0</version>
     </parent>
 
-    <artifactId>wd-job-admin</artifactId>
+    <artifactId>wd-xxljob-admin-server</artifactId>
     <packaging>jar</packaging>
+    <version>1.0.0</version>
+    <description>XXL-JOB定时任务</description>
 
     <dependencies>
 
@@ -70,10 +72,10 @@
             <artifactId>spring-cloud-starter-alibaba-nacos-config</artifactId>
         </dependency>
 
-        <!-- wd-common-job-core -->
+        <!-- wd-common-xxljob-core -->
         <dependency>
             <groupId>com.wd</groupId>
-            <artifactId>wd-common-job-core</artifactId>
+            <artifactId>wd-common-xxljob-core</artifactId>
             <version>${project.version}</version>
         </dependency>
 

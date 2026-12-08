@@ -66,10 +66,10 @@
             <version>${project.version}</version>
         </dependency>
 
-        <!-- wd-common-job-core -->
+        <!-- wd-common-xxljob-core -->
         <dependency>
             <groupId>com.wd</groupId>
-            <artifactId>wd-common-job-core</artifactId>
+            <artifactId>wd-common-xxljob-core</artifactId>
             <version>${project.version}</version>
         </dependency>
 
