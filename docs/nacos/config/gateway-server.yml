@@ -1,0 +1,50 @@
+server:
+  port: 8081
+
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: system-server
+              uri: lb://system-server
+              predicates:
+                - Path=/sys/**
+              filters:
+                - StripPrefix=1
+            - id: demo-server
+              uri: lb://demo-server
+              predicates:
+                - Path=/demo/**
+              filters:
+                - StripPrefix=1
+    openfeign:
+      client:
+        config:
+          # 全局生效，所有微服务生效
+          default:
+            logger-level: FULL
+      # 使用okhttp
+      okhttp:
+        enabled: true
+
+# actuator监控
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "info,health"
+      base-path: /actuator
+
+# 路由
+route:
+  version: 1
+  exclude-paths:
+    - prefix:
+      paths:
+        - /*/druid/**
+        - /actuator/**
+    - prefix: /sys
+      paths:
+        - /login

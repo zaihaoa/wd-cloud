@@ -1,0 +1,92 @@
+server:
+  port: 8088
+  servlet:
+    context-path: /
+
+management:
+  server:
+    base-path: /actuator
+  health:
+    mail:
+      enabled: false
+
+spring:
+  web:
+    error:
+      whitelabel:
+        enabled: false
+    resources:
+      static-locations: classpath:/static/
+  jackson:
+    date-format: "yyyy-MM-dd HH:mm:ss"
+  mvc:
+    servlet:
+      load-on-startup: 0
+    static-path-pattern: /static/**
+  freemarker:
+    templateLoaderPath: classpath:/templates/
+    suffix: .ftl
+    charset: UTF-8
+    request-context-attribute: request
+    settings:
+      number_format: "0.##########"
+      new_builtin_class_resolver: safer
+  datasource:
+    type: com.zaxxer.hikari.HikariDataSource
+    url: "jdbc:mysql://127.0.0.1:3306/wd_cloud3_xxl_job?useUnicode=true&characterEncoding=UTF-8&autoReconnect=true&serverTimezone=Asia/Shanghai"
+    username: xxx
+    password: xxx
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      minimum-idle: 10
+      maximum-pool-size: 30
+      auto-commit: true
+      idle-timeout: 30000
+      pool-name: HikariCP
+      max-lifetime: 900000
+      connection-timeout: 10000
+      connection-test-query: SELECT 1
+      validation-timeout: 1000
+  mail:
+    host: smtp.qq.com
+    port: 25
+    username: xxx
+    from: xxx
+    password: "xxx"
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          socketFactory:
+            class: javax.net.ssl.SSLSocketFactory
+
+mybatis:
+  mapper-locations: classpath:/mapper/**/*Mapper.xml
+
+xxl:
+  job:
+    # 执行器请求超时，单位为秒
+    timeout: 3
+    # 可选值为 zh_CN、zh_TC 和 en
+    i18n: zh_CN
+    triggerpool:
+      fast:
+        max: 300
+      slow:
+        max: 200
+    schedule:
+      batchsize: 100
+    logretentiondays: 30
+
+xxl-sso:
+  token:
+    key: xxx
+    timeout: 604800000
+  client:
+    excluded:
+      paths: ""
+    login:
+      path: /auth/login

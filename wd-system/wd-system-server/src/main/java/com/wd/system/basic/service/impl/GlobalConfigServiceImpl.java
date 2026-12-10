@@ -1,6 +1,5 @@
 package com.wd.system.basic.service.impl;
 
-import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
@@ -31,6 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 import java.util.Objects;
@@ -88,7 +88,7 @@ public class GlobalConfigServiceImpl extends ServiceImpl<GlobalConfigMapper, Glo
     @Transactional(rollbackFor = Exception.class)
     @Override
     public long addGlobalConfig(GlobalConfigAddDTO globalConfigAddParam) {
-        log.info("添加全局配置,参数:{}", JSON.toJSONString(globalConfigAddParam));
+        log.info("添加全局配置,参数:{}", JsonMapper.shared().writeValueAsString(globalConfigAddParam));
 
         String code = globalConfigAddParam.getCode();
         checkCodeAvailable(code);
@@ -117,7 +117,7 @@ public class GlobalConfigServiceImpl extends ServiceImpl<GlobalConfigMapper, Glo
     @Transactional(rollbackFor = Exception.class)
     @Override
     public boolean updateGlobalConfig(GlobalConfigUpdateDTO globalConfigUpdateParam) {
-        log.info("修改全局配置,参数:{}", JSON.toJSONString(globalConfigUpdateParam));
+        log.info("修改全局配置,参数:{}", JsonMapper.shared().writeValueAsString(globalConfigUpdateParam));
 
         Long id = globalConfigUpdateParam.getId();
         GlobalConfig record = getGlobalConfigByIdAssertExist(id);
@@ -156,7 +156,7 @@ public class GlobalConfigServiceImpl extends ServiceImpl<GlobalConfigMapper, Glo
     @Transactional(rollbackFor = Exception.class)
     @Override
     public boolean deleteGlobalConfigById(IdDTO idParam) {
-        log.info("删除全局配置,参数:{}", JSON.toJSONString(idParam));
+        log.info("删除全局配置,参数:{}", JsonMapper.shared().writeValueAsString(idParam));
 
         Long id = idParam.getId();
         GlobalConfig record = getGlobalConfigByIdAssertExist(id);

@@ -198,6 +198,25 @@ CREATE TABLE `sys_user_config` (
                                    UNIQUE KEY `uk_user_type_code` (`user_id`,`type`,`code`) USING BTREE
 ) ENGINE=InnoDB COMMENT='用户配置';
 
+-- 附件
+drop table if exists `sys_attachment`;
+CREATE TABLE `sys_attachment` (
+                                  `id` bigint unsigned NOT NULL COMMENT '主键ID',
+                                  `type` varchar(50) NOT NULL DEFAULT '' COMMENT '类型(LOCAL:本地,COS:腾讯COS)',
+                                  `status` varchar(50) NOT NULL DEFAULT '' COMMENT '状态(AVAILABLE:可用,DELETED:已删除)',
+                                  `object_key` varchar(200) NOT NULL DEFAULT '' COMMENT '对象KEY',
+                                  `original_name` varchar(500) NOT NULL DEFAULT '' COMMENT '文件名称',
+                                  `content_type` varchar(100) NOT NULL DEFAULT '' COMMENT '文件类型',
+                                  `size_bytes` int DEFAULT NULL COMMENT '字节大小',
+                                  `expire_time` datetime DEFAULT NULL COMMENT '过期时间',
+                                  `create_user_id` bigint NOT NULL COMMENT '创建人用户ID',
+                                  `update_user_id` bigint NOT NULL COMMENT '更新人用户ID',
+                                  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+                                  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+                                  PRIMARY KEY (`id`),
+                                  UNIQUE KEY `uk_type_object_key` (`type`,`object_key`) USING BTREE
+) ENGINE=InnoDB COMMENT='附件';
+
 -- 数据
 
 -- 用户 admin/123456

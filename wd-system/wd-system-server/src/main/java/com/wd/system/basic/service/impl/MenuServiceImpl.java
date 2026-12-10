@@ -1,7 +1,6 @@
 package com.wd.system.basic.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
-import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
@@ -41,6 +40,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -75,7 +75,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
     @Transactional(rollbackFor = Exception.class)
     @Override
     public long addMenu(MenuAddDTO menuAddDTO) {
-        log.info("添加菜单,参数:{}", JSON.toJSONString(menuAddDTO));
+        log.info("添加菜单,参数:{}", JsonMapper.shared().writeValueAsString(menuAddDTO));
 
         Long parentId = menuAddDTO.getParentId();
         Menu parent = getParentMenu(parentId);
@@ -137,7 +137,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
     @Transactional(rollbackFor = Exception.class)
     @Override
     public boolean updateMenu(MenuUpdateDTO menuUpdateDTO) {
-        log.info("更新菜单,参数:{}", JSON.toJSONString(menuUpdateDTO));
+        log.info("更新菜单,参数:{}", JsonMapper.shared().writeValueAsString(menuUpdateDTO));
 
         Long menuId = menuUpdateDTO.getId();
         Menu menu = getMenuById(menuId);
@@ -271,7 +271,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
     @Transactional(rollbackFor = Exception.class)
     @Override
     public boolean deleteMenuById(IdDTO idParam) {
-        log.info("删除菜单,参数:{}", JSON.toJSONString(idParam));
+        log.info("删除菜单,参数:{}", JsonMapper.shared().writeValueAsString(idParam));
 
         Long id = idParam.getId();
         Menu menu = getMenuById(id);

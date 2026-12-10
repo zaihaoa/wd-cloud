@@ -4,7 +4,6 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DatePattern;
 import cn.hutool.core.date.LocalDateTimeUtil;
 import cn.hutool.core.io.FileUtil;
-import com.alibaba.fastjson2.JSON;
 import com.wd.common.core.enums.ExportTypeEnum;
 import com.wd.common.core.exception.PromptException;
 import com.wd.common.core.model.BaseExportQuery;
@@ -27,6 +26,7 @@ import org.apache.fesod.sheet.write.builder.ExcelWriterBuilder;
 import org.apache.fesod.sheet.write.builder.ExcelWriterSheetBuilder;
 import org.apache.fesod.sheet.write.metadata.WriteSheet;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -71,7 +71,9 @@ public class ExcelHelper {
      * @return 数据列表
      */
     public <T> List<T> readExcelData(ImportParam importParam, Class<T> excelClass, Set<String> excludeFields) {
-        log.info("导入参数:{},排除的字段:{}", JSON.toJSONString(importParam), JSON.toJSONString(excludeFields));
+        log.info("导入参数:{},排除的字段:{}",
+                JsonMapper.shared().writeValueAsString(importParam),
+                JsonMapper.shared().writeValueAsString(excludeFields));
 
         String filePath = importParam.getFilePath();
         // 下载文件到临时文件
@@ -87,7 +89,7 @@ public class ExcelHelper {
             listener.validateTitle();
 
             List<T> excelDataList = listener.getDataList();
-            log.info("导入数量:{},数据:{}", excelDataList.size(), JSON.toJSONString(excelDataList));
+            log.info("导入数量:{},数据:{}", excelDataList.size(), JsonMapper.shared().writeValueAsString(excelDataList));
 
             return excelDataList;
         } catch (PromptException e) {
@@ -295,7 +297,8 @@ public class ExcelHelper {
                                                                                 Class<E> excelClass,
                                                                                 List<String> excludeFields,
                                                                                 List<CellSelector> cellSelectors) {
-        log.info("导出,sheetName:{},查询参数:{},需要排除的列:{}", sheetName, JSON.toJSONString(pageParam), JSON.toJSONString(excludeFields));
+        log.info("导出,sheetName:{},查询参数:{},需要排除的列:{}",
+                sheetName, JsonMapper.shared().writeValueAsString(pageParam), JsonMapper.shared().writeValueAsString(excludeFields));
 
         // 参数校验
         if (sheetName == null || pageParam == null || pageCountFunction == null || excelDataFunction == null || excelClass == null) {
@@ -369,7 +372,7 @@ public class ExcelHelper {
      */
     public <T extends BaseExportQuery, E> ExportResult exportPageMultiSheet(String fileNamePrefix,
                                                                             ExcelSheetExport<T, ?>... excelSheetExportList) {
-        log.info("多sheet导出,fileNamePrefix:{},参数:{}", fileNamePrefix, JSON.toJSONString(excelSheetExportList));
+        log.info("多sheet导出,fileNamePrefix:{},参数:{}", fileNamePrefix, JsonMapper.shared().writeValueAsString(excelSheetExportList));
 
         for (ExcelSheetExport<T, ?> excelSheetExport : excelSheetExportList) {
             String sheetName = excelSheetExport.getSheetName();

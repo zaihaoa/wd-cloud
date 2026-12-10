@@ -1,0 +1,151 @@
+wd:
+  # 是否生产环境
+  prod: false
+  # 是否开启swagger
+  swagger-enable: true
+  # 文件路径
+  file-path: /Users/huangwenda
+
+spring:
+  profiles:
+    active: dev
+  messages:
+    basename: i18n/messages
+    cache-duration: 3600
+    encoding: UTF-8
+    use-code-as-default-message: true
+  main:
+    allow-circular-references: true
+  # 邮件
+  mail:
+    host: smtp.qq.com
+    port: 25
+    username: xxx
+    from: xxx
+    password: "xxx"
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          socketFactory:
+            class: javax.net.ssl.SSLSocketFactory
+  data:
+    # redis
+    redis:
+      host: localhost
+      port: 6379
+      password: xxx
+      database: 6
+      timeout: 3s
+  redis:
+    redisson:
+      config: |
+        singleServerConfig:
+          address: "redis://localhost:6379"
+          password: xxx
+          connectionMinimumIdleSize: 2
+          database: 6
+
+# mybatis-plus
+mybatis-plus:
+  type-aliases-package: com.wd.**.entity
+  mapper-locations: classpath*:mapper/**/*Mapper.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      # 全局逻辑删除字段名（3.3.0版本以上支持）
+      logic-delete-field: deleteFlag
+      # 全局未删除值（默认0）
+      logic-not-delete-value: 0
+
+# springdoc
+springdoc:
+  api-docs:
+    enabled: ${wd.swagger-enable}
+  swagger-ui:
+    enabled: ${wd.swagger-enable}
+  group-configs:
+    - group: 'default'
+      paths-to-match: '/**'
+      packages-to-scan: com.wd
+
+
+# 日志
+logging:
+  config: classpath:logback-nacos.xml
+  # 日志存储方式（console：控制台、file：文件、cls：腾讯云）
+  save-type: console,cls
+  # 日志存储路径
+  file-path: ${wd.file-path}/logs/${spring.application.name}
+  # 日志级别
+  level:
+    root: INFO
+  # 腾讯云日志
+  cls:
+    endpoint: ap-guangzhou.cls.tencentcs.com
+    access-key-id: xxx
+    access-key-secret: xxx
+    topic-id: xxx
+
+
+# Sa-Token
+sa-token:
+  # token 名称（同时也是 cookie 名称）
+  token-name: W-Token
+  # jwt秘钥
+  jwt-secret-key: xxx
+  # token 有效期（单位：秒） 默认7天，-1 代表永久有效
+  timeout: 604800
+  # token 最低活跃频率（单位：秒），如果 token 超过此时间没有访问系统就会被冻结，默认-1 代表不限制，永不冻结
+  active-timeout: -1
+  # 是否允许同一账号多地同时登录 （为 true 时允许一起登录, 为 false 时新登录挤掉旧登录）
+  is-concurrent: true
+  # 在多人登录同一账号时，是否共用一个 token （为 true 时所有登录共用一个 token, 为 false 时每次登录新建一个 token）
+  is-share: true
+  # token 风格（默认可取值：uuid、simple-uuid、random-32、random-64、random-128、tik）
+  token-style: random-64
+  # 是否输出操作日志
+  is-log: true
+  # 同一账号最大登录数量，-1代表不限 （只有在 isConcurrent=true, isShare=false 时此配置项才有意义）
+  max-login-count: -1
+
+tencent:
+  # 对象存储
+  oss:
+    host: kmp-dev-1361345695.cos.ap-guangzhou.myqcloud.com
+    secret-id: xxx
+    secret-key: xxx
+    bucket: kmp-dev-1361345695
+    region: ap-guangzhou
+    sts-duration-seconds: 1800
+
+# xxl-job
+xxl:
+  job:
+    admin:
+      addresses: http://localhost:8088
+      # xxl-job timeout by second, default 3s
+      timeout: 3
+    executor:
+      enabled: false
+      appname: ${spring.application.name}-${spring.profiles.active}
+      accessToken: xxx
+      address:
+      ip:
+      port: 0
+      logpath: ${wd.file-path}/logs/xxl-job
+      logretentiondays: 30
+      excludedpackage:
+      glueenabled: true
+
+# 服务监控数据
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

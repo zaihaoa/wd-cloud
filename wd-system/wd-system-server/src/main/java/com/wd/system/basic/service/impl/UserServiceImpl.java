@@ -2,7 +2,6 @@ package com.wd.system.basic.service.impl;
 
 import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.collection.CollUtil;
-import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
@@ -56,6 +55,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.Assert;
 import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.Serializable;
 import java.util.*;
@@ -114,7 +114,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     @Override
     public ExportResult exportPageList(UserPageParamDTO pageParam) {
-        log.info("导出参数:{}", JSON.toJSONString(pageParam));
+        log.info("导出参数:{}", JsonMapper.shared().writeValueAsString(pageParam));
 
         UserPermissionDTO userPermission = permissionService.getCurrentUserPermission();
 
@@ -267,7 +267,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Transactional(rollbackFor = Exception.class)
     @Override
     public boolean updateUser(UserUpdateDTO userUpdateParam) {
-        log.info("更新用户,参数:{}", JSON.toJSONString(userUpdateParam));
+        log.info("更新用户,参数:{}", JsonMapper.shared().writeValueAsString(userUpdateParam));
 
         List<Long> roleIds = validateRoleIds(userUpdateParam.getRoleIds());
         Long id = userUpdateParam.getId();
@@ -332,7 +332,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Boolean updateCurrentUser(UserUpdateCurrentDTO updateParam) {
-        log.info("更新当前用户信息,参数:{}", JSON.toJSONString(updateParam));
+        log.info("更新当前用户信息,参数:{}", JsonMapper.shared().writeValueAsString(updateParam));
 
         Long userId = SystemContext.getUserIdAssertExist();
         UserUpdateCurrentTypeEnum updateType = CodeDescEnumUtil.getEnumByCode(UserUpdateCurrentTypeEnum.class, updateParam.getUpdateType());
@@ -423,7 +423,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Transactional(rollbackFor = Exception.class)
     @Override
     public boolean deleteUserById(IdDTO idParam) {
-        log.info("删除用户,参数:{}", JSON.toJSONString(idParam));
+        log.info("删除用户,参数:{}", JsonMapper.shared().writeValueAsString(idParam));
         Long id = idParam.getId();
 
         // 判断数据是否存在
@@ -618,7 +618,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Transactional(rollbackFor = Exception.class)
     @Override
     public boolean updateStatus(UserUpdateStatusDTO updateStatusDTO) {
-        log.info("更新状态,参数:{}", JSON.toJSONString(updateStatusDTO));
+        log.info("更新状态,参数:{}", JsonMapper.shared().writeValueAsString(updateStatusDTO));
 
         Long userId = updateStatusDTO.getId();
         String status = updateStatusDTO.getStatus();

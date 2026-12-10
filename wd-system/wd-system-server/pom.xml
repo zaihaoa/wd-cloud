@@ -26,12 +26,6 @@
             <artifactId>spring-cloud-starter-alibaba-nacos-config</artifactId>
         </dependency>
 
-        <!-- druid -->
-<!--        <dependency>-->
-<!--            <groupId>com.alibaba</groupId>-->
-<!--            <artifactId>druid-spring-boot-4-starter</artifactId>-->
-<!--        </dependency>-->
-
         <!-- mysql-connector-j -->
         <dependency>
             <groupId>com.mysql</groupId>

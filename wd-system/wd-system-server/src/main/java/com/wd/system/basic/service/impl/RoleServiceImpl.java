@@ -1,7 +1,6 @@
 package com.wd.system.basic.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
-import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -46,6 +45,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.Serializable;
 import java.util.*;
@@ -444,7 +444,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
     @Transactional(rollbackFor = Exception.class)
     @Override
     public long addRole(RoleAddDTO roleAddParam) {
-        log.info("新增角色,参数:{}", JSON.toJSONString(roleAddParam));
+        log.info("新增角色,参数:{}", JsonMapper.shared().writeValueAsString(roleAddParam));
 
         Role role = insertRole(roleAddParam, null);
         addRoleLog(role.getId(), "新增", "新增角色：" + role.getCode() + " / " + role.getName());
@@ -491,7 +491,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
     @Transactional(rollbackFor = Exception.class)
     @Override
     public boolean updateRole(RoleUpdateDTO roleUpdateParam) {
-        log.info("更新角色,参数:{}", JSON.toJSONString(roleUpdateParam));
+        log.info("更新角色,参数:{}", JsonMapper.shared().writeValueAsString(roleUpdateParam));
 
         Role role = getRoleByIdAssertExist(roleUpdateParam.getId());
         checkUnique(roleUpdateParam.getCode(), roleUpdateParam.getName(), role.getId());
@@ -517,7 +517,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
     @Transactional(rollbackFor = Exception.class)
     @Override
     public boolean updateStatus(RoleUpdateStatusDTO updateStatusDTO) {
-        log.info("更新角色状态,参数:{}", JSON.toJSONString(updateStatusDTO));
+        log.info("更新角色状态,参数:{}", JsonMapper.shared().writeValueAsString(updateStatusDTO));
 
         Role role = getRoleByIdAssertExist(updateStatusDTO.getId());
         String status = updateStatusDTO.getStatus();
@@ -541,7 +541,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
     @Transactional(rollbackFor = Exception.class)
     @Override
     public boolean deleteRoleById(IdDTO idParam) {
-        log.info("删除角色,参数:{}", JSON.toJSONString(idParam));
+        log.info("删除角色,参数:{}", JsonMapper.shared().writeValueAsString(idParam));
         Long id = idParam.getId();
 
         // 判断数据是否存在

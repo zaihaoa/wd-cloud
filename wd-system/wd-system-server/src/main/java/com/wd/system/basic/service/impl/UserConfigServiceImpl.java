@@ -1,6 +1,5 @@
 package com.wd.system.basic.service.impl;
 
-import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
@@ -17,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * <p>
@@ -33,7 +33,7 @@ public class UserConfigServiceImpl extends ServiceImpl<UserConfigMapper, UserCon
     @Transactional(rollbackFor = Exception.class)
     @Override
     public UserConfigDetailVO addOrUpdate(UserConfigAddUpdateDTO addUpdateDTO) {
-        log.info("新增或更新参数:{}", JSON.toJSONString(addUpdateDTO));
+        log.info("新增或更新参数:{}", JsonMapper.shared().writeValueAsString(addUpdateDTO));
 
         Long userId = SystemContext.getUserIdAssertExist();
         String type = addUpdateDTO.getType();
@@ -109,7 +109,7 @@ public class UserConfigServiceImpl extends ServiceImpl<UserConfigMapper, UserCon
     @Transactional(rollbackFor = Exception.class)
     @Override
     public boolean delete(UserConfigQueryDTO query) {
-        log.info("删除参数:{}", JSON.toJSONString(query));
+        log.info("删除参数:{}", JsonMapper.shared().writeValueAsString(query));
 
         String type = query.getType();
         String code = query.getCode();
@@ -121,7 +121,7 @@ public class UserConfigServiceImpl extends ServiceImpl<UserConfigMapper, UserCon
                 .eq(UserConfig::getUserId, SystemContext.getUserIdAssertExist())
                 .eq(UserConfig::getType, type)
                 .eq(UserConfig::getCode, code));
-        log.info("存在的数据:{}", JSON.toJSONString(existRecord));
+        log.info("存在的数据:{}", JsonMapper.shared().writeValueAsString(existRecord));
         if (existRecord == null) {
             return false;
         }

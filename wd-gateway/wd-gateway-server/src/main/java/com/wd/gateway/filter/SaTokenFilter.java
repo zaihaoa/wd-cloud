@@ -6,7 +6,6 @@ import cn.dev33.satoken.exception.NotPermissionException;
 import cn.dev33.satoken.reactor.filter.SaReactorFilter;
 import cn.dev33.satoken.router.SaRouter;
 import cn.dev33.satoken.stp.StpUtil;
-import com.alibaba.fastjson2.JSON;
 import com.wd.common.core.constants.CommonConstant;
 import com.wd.common.core.context.CommonParam;
 import com.wd.common.core.context.SystemContext;
@@ -18,6 +17,7 @@ import org.slf4j.MDC;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  *
@@ -67,15 +67,15 @@ public class SaTokenFilter {
                     // 未登录
                     if (e instanceof NotLoginException) {
                         SaHolder.getResponse().setStatus(HttpStatus.UNAUTHORIZED.value());
-                        return JSON.toJSONString(R.failure(ResponseCodeEnum.NOT_LOGIN.getCode(), ResponseCodeEnum.NOT_LOGIN.getPrompt()));
+                        return JsonMapper.shared().writeValueAsString(R.failure(ResponseCodeEnum.NOT_LOGIN.getCode(), ResponseCodeEnum.NOT_LOGIN.getPrompt()));
                     }
 
                     // 没权限
                     if (e instanceof NotPermissionException) {
                         SaHolder.getResponse().setStatus(HttpStatus.FORBIDDEN.value());
-                        return JSON.toJSONString(R.failure(ResponseCodeEnum.NOT_PERMISSION.getCode(), ResponseCodeEnum.NOT_PERMISSION.getPrompt()));
+                        return JsonMapper.shared().writeValueAsString(R.failure(ResponseCodeEnum.NOT_PERMISSION.getCode(), ResponseCodeEnum.NOT_PERMISSION.getPrompt()));
                     }
-                    return JSON.toJSONString(R.failure(e.getMessage()));
+                    return JsonMapper.shared().writeValueAsString(R.failure(e.getMessage()));
                 });
     }
 }

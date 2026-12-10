@@ -1,7 +1,6 @@
 package com.wd.system.basic.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
-import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
@@ -46,6 +45,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 import java.util.Map;
@@ -86,7 +86,7 @@ public class DictionaryServiceImpl extends ServiceImpl<DictionaryMapper, Diction
     @Override
     @Transactional(rollbackFor = Exception.class)
     public long addDictionary(DictionaryAddDTO param) {
-        log.info("新增字典,参数:{}", JSON.toJSONString(param));
+        log.info("新增字典,参数:{}", JsonMapper.shared().writeValueAsString(param));
         String code = param.getCode();
         String desc = param.getDesc();
         AssertUtil.isTrue(!baseMapper.exists(Wrappers.<Dictionary>lambdaQuery().eq(Dictionary::getCode, code)), "字典编码已存在");
@@ -110,7 +110,7 @@ public class DictionaryServiceImpl extends ServiceImpl<DictionaryMapper, Diction
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateDictionary(DictionaryUpdateDTO param) {
-        log.info("更新字典,参数:{}", JSON.toJSONString(param));
+        log.info("更新字典,参数:{}", JsonMapper.shared().writeValueAsString(param));
 
         Dictionary record = getRequiredDictionary(param.getId());
 
@@ -134,7 +134,7 @@ public class DictionaryServiceImpl extends ServiceImpl<DictionaryMapper, Diction
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean deleteDictionaryById(IdDTO param) {
-        log.info("删除字典,参数:{}", JSON.toJSONString(param));
+        log.info("删除字典,参数:{}", JsonMapper.shared().writeValueAsString(param));
         Dictionary record = getRequiredDictionary(param.getId());
         AssertUtil.isTrue(!DictionaryTypeEnum.BUILT_IN.getCode().equals(record.getType()), "内置字典不允许删除");
         String code = record.getCode();
@@ -187,7 +187,7 @@ public class DictionaryServiceImpl extends ServiceImpl<DictionaryMapper, Diction
 
     @Override
     public ExportResult exportItemPageList(DictionaryItemPageParamDTO pageParam) {
-        log.info("导出参数:{}", JSON.toJSONString(pageParam));
+        log.info("导出参数:{}", JsonMapper.shared().writeValueAsString(pageParam));
 
         return excelHelper.exportPageSingleSheet(
                 "字典明细",
@@ -246,7 +246,7 @@ public class DictionaryServiceImpl extends ServiceImpl<DictionaryMapper, Diction
     @Transactional(rollbackFor = Exception.class)
     @Override
     public ImportResult<Void> importDictionaryItem(DictionaryItemImportParam param) {
-        log.info("导入字典明细,参数:{}", JSON.toJSONString(param));
+        log.info("导入字典明细,参数:{}", JsonMapper.shared().writeValueAsString(param));
 
         String dictionaryCode = param.getDictionaryCode();
         Dictionary dictionary = getByDictionaryCodeAssertExist(dictionaryCode);
@@ -406,7 +406,7 @@ public class DictionaryServiceImpl extends ServiceImpl<DictionaryMapper, Diction
     @Override
     @Transactional(rollbackFor = Exception.class)
     public long addDictionaryItem(DictionaryItemAddDTO param) {
-        log.info("新增字典明细,参数:{}", JSON.toJSONString(param));
+        log.info("新增字典明细,参数:{}", JsonMapper.shared().writeValueAsString(param));
 
         String dictionaryCode = param.getDictionaryCode();
         Dictionary dictionary = getByDictionaryCodeAssertExist(dictionaryCode);
@@ -443,7 +443,7 @@ public class DictionaryServiceImpl extends ServiceImpl<DictionaryMapper, Diction
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateDictionaryItem(DictionaryItemUpdateDTO param) {
-        log.info("编辑字典明细,参数:{}", JSON.toJSONString(param));
+        log.info("编辑字典明细,参数:{}", JsonMapper.shared().writeValueAsString(param));
 
         DictionaryItem record = dictionaryItemMapper.selectById(param.getId());
         AssertUtil.notNull(record, "字典明细不存在或已删除");
@@ -474,7 +474,7 @@ public class DictionaryServiceImpl extends ServiceImpl<DictionaryMapper, Diction
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean batchUpdateDictionaryItemStatus(DictionaryBatchUpdateStatusDTO param) {
-        log.info("批量更新字典明细状态,参数:{}", JSON.toJSONString(param));
+        log.info("批量更新字典明细状态,参数:{}", JsonMapper.shared().writeValueAsString(param));
         List<Long> ids = validateBatchStatusUpdate(param);
         String status = param.getStatus();
         List<DictionaryItem> records = dictionaryItemMapper.selectByIds(ids);
@@ -513,7 +513,7 @@ public class DictionaryServiceImpl extends ServiceImpl<DictionaryMapper, Diction
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean deleteDictionaryItemsByIds(IdsDTO param) {
-        log.info("删除字典明细,参数:{}", JSON.toJSONString(param));
+        log.info("删除字典明细,参数:{}", JsonMapper.shared().writeValueAsString(param));
 
         List<Long> requestedIds = param.getIds();
         AssertUtil.notEmpty(requestedIds, "明细ID不能为空");

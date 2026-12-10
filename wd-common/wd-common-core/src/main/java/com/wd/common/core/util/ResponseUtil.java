@@ -2,11 +2,11 @@ package com.wd.common.core.util;
 
 
 
-import com.alibaba.fastjson2.JSON;
 import com.wd.common.core.annotions.Nullable;
 import com.wd.common.core.enums.ResponseCodeEnum;
 import com.wd.common.core.exception.FeignRespException;
 import com.wd.common.core.model.R;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -77,7 +77,7 @@ public class ResponseUtil {
                     prompt,
                     r.getCode(),
                     r.getMessage(),
-                    JSON.toJSONString(r.getData())));
+                    JsonMapper.shared().writeValueAsString(r.getData())));
         }
     }
 
